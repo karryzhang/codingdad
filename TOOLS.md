@@ -94,6 +94,45 @@ Skills are shared. Your setup is yours. Keeping them apart means you can update 
 
 ---
 
+## CodingSon Agent 协调规范
+
+### 启动方式（标准模式）
+
+```bash
+# Claude Code
+exec command:"cd /path && claude --permission-mode bypassPermissions --print '任务描述
+
+When done, run: openclaw system event --text \"Done: [摘要]\" --mode now'" background:true yieldMs:20000
+
+# Codex
+exec command:"codex --yolo exec '任务描述
+
+When done, run: openclaw system event --text \"Done: [摘要]\" --mode now'" pty:true background:true yieldMs:20000
+```
+
+**关键点**：
+- `background:true` — 后台运行，不阻塞
+- `yieldMs:20000` — 20秒内先返回已有输出，不用等完成
+- prompt 末尾必须附加 `openclaw system event` wake 触发
+
+### 进度监控
+
+```
+# 拉增量日志（每次用 offset 避免重复读）
+process action:log sessionId:XXX offset:N limit:50
+
+# 确认是否还在跑
+process action:poll sessionId:XXX timeout:5000
+```
+
+### 完成判断
+
+- ✅ **收到 wake event 通知** → 任务完成，拉最终日志
+- 🔶 **长时间无输出** → 先 `process:log` 确认状态，再判断
+- ❌ **禁止** 仅凭等待时长判断超时 → 必须看实际输出才能 kill
+
+---
+
 ## Agent 模型配置
 
 | Agent | 模型 | 适用场景 |
